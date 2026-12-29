@@ -89,6 +89,12 @@ final class MacKeyMap {
             return keys != null && keys.get(usage);
         }
 
+        boolean pressOrRepeat(int device, int usage) {
+            // A held Caps Lock is one toggle, not a new toggle on each Android repeat.
+            if (pressedBy(device, usage)) return !isModifier(usage) && usage != HID_CAPS_LOCK;
+            return press(device, usage);
+        }
+
         boolean press(int device, int usage) {
             boolean first = !get(usage);
             devices.computeIfAbsent(device, ignored -> new BitSet()).set(usage);
@@ -269,6 +275,7 @@ final class MacKeyMap {
             case 123: return HID_LANG2_EISU;         // KEY_HANJA
             case 127: return HID_MENU;               // KEY_COMPOSE
             case 99: return HID_SYSRQ;               // KEY_SYSRQ
+            case 58: return HID_CAPS_LOCK;           // KEY_CAPSLOCK
             case 70: return HID_SCROLL_LOCK;         // KEY_SCROLLLOCK
             case 119: return HID_PAUSE;              // KEY_PAUSE
             case 110: return HID_INSERT;             // KEY_INSERT
@@ -288,6 +295,13 @@ final class MacKeyMap {
         0x08, 0x04, 0x2F, 0x1A, 0x1B, 0x0C, 0x12, 0x30, 0x16, 0x10,
         0x34, 0x37, 0x1D,
     };
+
+    /** One text commit may use CRLF for a single line break. */
+    static int charKey(CharSequence text, int index) {
+        char c = text.charAt(index);
+        if (c == '\n' && index > 0 && text.charAt(index - 1) == '\r') return 0;
+        return charKey(c);
+    }
 
     /** The usage of the key charKey answers with. */
     static int charUsage(int key) {
